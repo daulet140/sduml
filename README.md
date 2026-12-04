@@ -1,5 +1,7 @@
 # sduml
 
+[![CI](https://github.com/daulet140/sduml/actions/workflows/ci.yml/badge.svg)](https://github.com/daulet140/sduml/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Go Report Card](https://goreportcard.com/badge/github.com/daulet140/sduml)](https://goreportcard.com/report/github.com/daulet140/sduml)
+
 Generate **sequence diagrams as PNG** from a short YAML file — no Java, no Graphviz, no browser.
 A single Go binary built on [`fogleman/gg`](https://github.com/fogleman/gg).
 
