@@ -1,7 +1,7 @@
 package main
 
 import (
-	"errors"
+	"flag"
 	"fmt"
 	"github.com/fogleman/gg"
 	"gopkg.in/yaml.v3"
@@ -12,24 +12,16 @@ import (
 )
 
 func main() {
-	fmt.Println(len(os.Args), os.Args)
-	fileName := "uml.yaml"
-	for i, arg := range os.Args {
-		if i == 0 {
-			continue
-		}
-		if arg == "--file" {
-			fileName = os.Args[i+1]
-		}
-	}
-	d, err := DiagramFromYaml(fileName)
+	fileName := flag.String("file", "uml.yaml", "path to the YAML diagram description")
+	flag.Parse()
+
+	d, err := DiagramFromYaml(*fileName)
 	if err != nil {
 		log.Fatalf("err %v", err)
 	}
 
-	//defer os.Remove("test.png")
-	//
 	d.Render()
+	fmt.Printf("diagram saved to %s.png\n", d.filename)
 }
 
 // Edge represents an Edge on a Sequence Diagram
@@ -76,12 +68,11 @@ func DiagramFromYaml(file string) (*Diagram, error) {
 		case "-":
 			err = d.AddUndirectionalEdge(edge.From, edge.To, edge.Label)
 		default:
-			err = errors.New("edge type not valid")
+			err = fmt.Errorf("edge %s -> %s: type %q is not valid, use \"->\" or \"-\"", edge.From, edge.To, edge.Type)
 		}
-	}
-
-	if err != nil {
-		return nil, err
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return d, nil
@@ -149,7 +140,6 @@ func (d *Diagram) renderTitle() {
 	s := d.title
 	textWidth, _ := d.dc.MeasureString(s)
 	centerX := float64(d.dc.Width())/2.0 - float64(textWidth)/2.0
-	log.Printf("title: %s", d.title)
 	d.dc.SetColor(color.Black)
 	d.dc.DrawString(s, centerX, height*0.05)
 	d.dc.Stroke()
@@ -291,10 +281,10 @@ func (d *Diagram) AddDirectionalEdge(from, to string, label string) error {
 		}
 	}
 	if fromPar == nil {
-		panic(fmt.Sprintf("participant \"%s\" not found", from))
+		return fmt.Errorf("participant %q not found", from)
 	}
 	if toPar == nil {
-		panic(fmt.Sprintf("participant \"%s not found", to))
+		return fmt.Errorf("participant %q not found", to)
 	}
 
 	d.edges = append(d.edges, edge{from: *fromPar, to: *toPar, Label: label, directional: true})
@@ -313,8 +303,11 @@ func (d *Diagram) AddUndirectionalEdge(from, to string, label string) error {
 			toPar = &d.participants[i]
 		}
 	}
-	if fromPar == nil || toPar == nil {
-		return fmt.Errorf("participant not found")
+	if fromPar == nil {
+		return fmt.Errorf("participant %q not found", from)
+	}
+	if toPar == nil {
+		return fmt.Errorf("participant %q not found", to)
 	}
 
 	d.edges = append(d.edges, edge{from: *fromPar, to: *toPar, Label: label, directional: false})
